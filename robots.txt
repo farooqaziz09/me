@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /me/
+Sitemap: https://farooqaziz09.github.io/me/sitemap.xml
