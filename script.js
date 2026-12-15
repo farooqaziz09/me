@@ -15,7 +15,7 @@ const projectData = {
   lodgex: {
     title: 'Lodgex / CampReservations',
     description: 'A workforce accommodation and operations platform coordinating reservations, staff rotations, room allocation, kitchen and housekeeping workflows.',
-    contribution: 'Developed reservation and operations modules, rotation calendars, arrivals/departures dashboards, drag-and-drop scheduling, room allocation, tenant/role/company-hierarchy access controls, SAML SSO and REST integrations. Optimized MySQL queries using indexing, caching and scoped datasets; built Laravel 12 and React/Inertia modules for menus, dietary requirements, inspections and maintenance tickets, with Excel/PDF reporting and PHPUnit feature tests.',
+    contribution: ["Built drag-and-drop scheduling, rotation calendars and room allocation tools so teams can plan arrivals and departures together.", "Scoped access by tenant, company hierarchy and role. Integrated SAML sign-in and REST APIs.", "Optimized MySQL queries with indexes and caching. Added PHPUnit tests and Excel and PDF reports."],
     stack: ['Laravel 12', 'PHP', 'MySQL', 'React', 'Inertia.js', 'REST APIs', 'SAML SSO', 'PHPUnit'],
     links: [
       { label: 'RESERVATIONS ↗', href: 'https://reservations.lodgex.ca/' },
@@ -25,35 +25,35 @@ const projectData = {
   smartlodge: {
     title: 'Smart Lodge',
     description: 'A custom digital platform for property and lodge operations, designed around efficient, practical workflows.',
-    contribution: 'Full-stack application development focused on clear operational interfaces, maintainable code and connected system workflows.',
+    contribution: ["Built Laravel workflows for day-to-day property management.", "Connected the JavaScript interface to the underlying MySQL records so lodge staff can manage operations in one place."],
     stack: ['Laravel', 'PHP', 'MySQL', 'JavaScript', 'Web Applications'],
     links: [{ label: 'VISIT SMART LODGE ↗', href: 'https://smart-lodge.campreservations.net/' }]
   },
   harpoon: {
     title: 'Harpoon',
     description: 'A product experience centered on time tracking, business management and financial workflows.',
-    contribution: 'Experience contributing to full-stack product interfaces and business-oriented workflows. Additional implementation details are available in a private discussion, subject to client confidentiality.',
+    contribution: ["Worked on the interfaces that connect time tracking with financial workflows.", "Contributed to both the user interface and the application logic behind it."],
     stack: ['Full-Stack Development', 'SaaS', 'Product Engineering'],
     links: []
   },
   fixlocal: {
     title: 'FixLocal',
     description: 'A service-oriented web product emphasizing straightforward discovery, navigation and responsive presentation.',
-    contribution: 'Web application and UI engineering with attention to usability, maintainable front-end structure and mobile-friendly interactions. More project information can be shared on request.',
+    contribution: ["Designed responsive layouts for finding local services on desktop and mobile.", "Organized navigation and front-end components around the service discovery process."],
     stack: ['Web Development', 'Responsive UI', 'Product Design'],
     links: []
   },
   pixako: {
-    title: 'White-Label Email Marketing Platform · Pixako',
+    title: 'White-Label Email Marketing Platform',
     description: 'A Laravel and React email marketing platform supporting campaign management, landing-page design and automation workflows.',
-    contribution: 'As Lead PHP Developer, built platform capabilities and provided technical direction and code reviews for the team. The project is described from documented professional experience; the artwork is an illustrative concept, not a product screenshot.',
+    contribution: ["Built tools for creating campaigns, designing landing pages and automating emails in Laravel and React.", "Led technical decisions and reviewed code across the platform team."],
     stack: ['Laravel', 'PHP', 'React', 'Campaign Management', 'Marketing Automation'],
     links: []
   },
   kpboard: {
     title: 'KP Government Web Platform · KP IT Board',
     description: 'Development, maintenance and modernization work on kp.gov.pk and related government subdomains.',
-    contribution: 'Led web development and maintenance, modernized legacy PHP and CodeIgniter interfaces and introduced Git-based version control. Work completed during the Dec 2024–Mar 2025 role at Khyber Pakhtunkhwa IT Board; the artwork is illustrative.',
+    contribution: ["Led development and maintenance of kp.gov.pk and related government sites.", "Updated legacy PHP and CodeIgniter interfaces and introduced Git for tracking changes."],
     stack: ['PHP', 'CodeIgniter', 'Git', 'Web Maintenance', 'Modernization'],
     links: [{ label: 'OFFICIAL KP PORTAL ↗', href: 'https://kp.gov.pk/' }]
   }
@@ -120,14 +120,8 @@ function initGSAPMotion() {
   gsap.defaults({ ease: 'power3.out' });
   const intro = gsap.timeline({ defaults: { duration: .78 } });
   intro
-    .from('.brand', { y: -12, autoAlpha: 0, duration: .55 })
-    .from('.nav a, .nav-cta', { y: -10, autoAlpha: 0, stagger: .065, duration: .45 }, '-=.35')
-    .from('.hero-eyebrow', { y: 18, autoAlpha: 0 }, '-=.18')
-    .from('.hero-index', { x: -12, autoAlpha: 0, duration: .5 }, '-=.54')
-    .from('#hero-heading', { y: 40, autoAlpha: 0, duration: 1.05, ease: 'power4.out' }, '-=.48')
-    .from('.hero-description-row', { y: 20, autoAlpha: 0 }, '-=.68')
-    .from('.hero-actions > a', { y: 18, autoAlpha: 0, stagger: .12, duration: .58 }, '-=.48')
-    .from('.hero-stage .code-window', { y: 34, rotate: -1.5, autoAlpha: 0, duration: 1.05 }, '-=1.15')
+    .from('#hero-heading', { y: 16, duration: .6 })
+    .from('.hero-stage .code-window', { y: 34, rotate: -1.5, autoAlpha: 0, duration: 1.05 }, '<')
     .from('.hero-stage .float-card', { y: 25, scale: .93, autoAlpha: 0, stagger: .16, duration: .7 }, '-=.7')
     .from('.hero-footer > *', { y: 14, autoAlpha: 0, stagger: .12, duration: .6 }, '-=.6');
 
@@ -207,7 +201,12 @@ function openProject(key) {
   previousFocus = document.activeElement;
   $('#dialog-title').textContent = project.title;
   $('#dialog-description').textContent = project.description;
-  $('#dialog-contribution').textContent = project.contribution;
+  $('#dialog-contribution').replaceChildren(...project.contribution.map(text => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    return li;
+  }));
+  $('#share-case').textContent = 'Copy case study link ↗';
   const tagContainer = $('#dialog-tags');
   tagContainer.replaceChildren();
   project.stack.forEach(item => { const tag = document.createElement('span'); tag.textContent = item; tagContainer.appendChild(tag); });
@@ -227,6 +226,7 @@ function openProject(key) {
   contact.textContent = 'ASK ABOUT THIS PROJECT ↗';
   linksContainer.appendChild(contact);
   dialog.showModal();
+  dialog.scrollTop = 0;
   document.body.classList.add('dialog-open');
   if (gsapReady) {
     window.gsap.fromTo($('.dialog-inner'),
@@ -234,11 +234,35 @@ function openProject(key) {
       { y: 0, scale: 1, autoAlpha: 1, duration: .43, ease: 'power3.out', overwrite: 'auto' });
   }
 }
-$$('.project-open').forEach(button => button.addEventListener('click', () => openProject(button.dataset.open)));
+// Allow direct project links from proposals and preserve the visitor's scroll position.
+const caseHash = key => '#case-' + key;
+function syncCase() {
+  const key = location.hash.slice(6);
+  if (location.hash.startsWith('#case-') && Object.hasOwn(projectData, key)) {
+    openProject(key);
+  } else if (dialog.open) dialog.close();
+}
+$$('.project-open').forEach(button => button.addEventListener('click', () => {
+  history.pushState({caseStudy:true}, '', caseHash(button.dataset.open));
+  syncCase();
+}));
+window.addEventListener('hashchange', syncCase);
+$('#share-case').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  try {
+    await navigator.clipboard.writeText(location.href);
+    button.textContent = 'Link copied ✓';
+  } catch { button.textContent = location.href; }
+});
+syncCase();
 function closeProject() { if (dialog.open) dialog.close(); }
 dialogClose.addEventListener('click', closeProject);
 dialog.addEventListener('click', event => { if (event.target === dialog) closeProject(); });
-dialog.addEventListener('close', () => { document.body.classList.remove('dialog-open'); previousFocus?.focus(); });
+dialog.addEventListener('close', () => { document.body.classList.remove('dialog-open'); previousFocus?.focus({preventScroll:true});
+  if (location.hash.startsWith('#case-')) {
+    if (history.state?.caseStudy) history.back();
+    else history.replaceState(null, '', location.pathname + location.search);
+  } });
 
 // Small flashlight-hover effect on the artwork (pointer devices only).
 if (!reducedMotion && window.matchMedia('(pointer:fine)').matches) {
