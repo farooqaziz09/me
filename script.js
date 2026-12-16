@@ -3,13 +3,8 @@
 // Portfolio interactions. No framework or API keys required.
 const $ = (selector, context = document) => context.querySelector(selector);
 const $$ = (selector, context = document) => [...context.querySelectorAll(selector)];
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-// Use GSAP when both scripts are available; the site remains functional otherwise.
-const gsapReady = !reducedMotion && typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined';
-if (gsapReady) {
-  window.gsap.registerPlugin(window.ScrollTrigger);
-  document.documentElement.classList.add('gsap-active');
-}
+let gsapReady = false;
+if (window.gsap && window.ScrollTrigger) window.gsap.registerPlugin(window.ScrollTrigger);
 
 const projectData = {
   lodgex: {
@@ -93,85 +88,78 @@ window.addEventListener('scroll', () => {
 }, { passive: true });
 syncScroll();
 
-// Motion system: GSAP owns scroll reveals when available. IntersectionObserver
-// continues to provide a lightweight fallback when the CDN is offline/blocked.
-const revealItems = $$('.reveal');
-if (gsapReady) {
-  initGSAPMotion();
-} else if (reducedMotion || !('IntersectionObserver' in window)) {
-  revealItems.forEach(item => item.classList.add('visible'));
-} else {
-  const revealObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: .08, rootMargin: '0px 0px 70px 0px' });
-  revealItems.forEach(item => revealObserver.observe(item));
+// Motion is scoped to this page. Reverting restores the fully readable layout.
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const motionSwitch = document.querySelector(".motion-switch");
+const canAnimate = !!(window.gsap?.matchMedia && window.ScrollTrigger);
+let motionContext;
+let paused = false;
+try { paused = localStorage.getItem('portfolio-motion') === 'off'; } catch {}
+function applyMotion() {
+  motionContext?.revert();
+  motionContext = null;
+  const reduced = motionPreference.matches;
+  gsapReady = canAnimate && !reduced && !paused;
+  document.documentElement.classList.toggle('motion-off', paused || reduced);
+  document.documentElement.classList.toggle('gsap-active', gsapReady);
+  motionSwitch.hidden = reduced;
+  motionSwitch.textContent = paused ? 'PLAY' : 'PAUSE';
+  motionSwitch.setAttribute('aria-label', paused ? 'Play animations' : 'Pause animations');
+  if (gsapReady) motionContext = window.gsap.context(initGSAPMotion);
 }
+motionSwitch.addEventListener('click', () => {
+  paused = !paused;
+  try { localStorage.setItem('portfolio-motion', paused ? 'off' : 'on'); } catch {}
+  applyMotion();
+});
+motionPreference.addEventListener('change', applyMotion);
+applyMotion();
 
-/** Subtle, purposeful motion rather than excessive page movement. */
 function initGSAPMotion() {
   const { gsap, ScrollTrigger } = window;
-
-  // Consistent easing keeps branding, typography and illustrated UI cohesive.
-  gsap.defaults({ ease: 'power3.out' });
-  const intro = gsap.timeline({ defaults: { duration: .78 } });
-  intro
-    .from('#hero-heading', { y: 16, duration: .6 })
-    .from('.hero-stage .code-window', { y: 34, rotate: -1.5, autoAlpha: 0, duration: 1.05 }, '<')
-    .from('.hero-stage .float-card', { y: 25, scale: .93, autoAlpha: 0, stagger: .16, duration: .7 }, '-=.7')
-    .from('.hero-footer > *', { y: 14, autoAlpha: 0, stagger: .12, duration: .6 }, '-=.6');
-
-  // Gently floating panels; existing CSS rotations are preserved by GSAP.
-  intro.eventCallback('onComplete', () => {
-    gsap.to('.code-window', { y: -10, repeat: -1, yoyo: true, duration: 3.2, ease: 'sine.inOut' });
-    gsap.to('.card-experience', { y: 9, x: 3, repeat: -1, yoyo: true, duration: 3.6, ease: 'sine.inOut' });
-    gsap.to('.card-success', { y: -8, x: -2, repeat: -1, yoyo: true, duration: 4.1, ease: 'sine.inOut' });
-  });
-
-  // Keep each section readable until it enters view. No pinned sections or scroll hijacking.
-  revealItems.forEach((el) => {
-    gsap.fromTo(el,
-      { y: 32, autoAlpha: 0 },
-      { y: 0, autoAlpha: 1, duration: .85, ease: 'power3.out',
-        scrollTrigger: { trigger: el, start: 'top 91%', once: true },
-        onComplete: () => el.classList.add('visible')
-      });
-  });
-
-  // Restrained depth and kinetic typography on larger, precise-pointer screens.
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 821px) and (prefers-reduced-motion: no-preference)', () => {
-    gsap.to('.stage-glow', {
-      y: 55,
-      ease: 'none',
-      scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 1.4 }
-    });
-    gsap.fromTo('.about-art-number', { y: 30 }, {
-      y: -18,
-      ease: 'none',
-      scrollTrigger: { trigger: '.about-art', start: 'top bottom', end: 'bottom top', scrub: 1.5 }
-    });
-  });
-
-  if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
-    $$('.project-visual').forEach(visual => {
-      const arrow = visual.querySelector('.visual-arrow');
-      if (!arrow) return;
-      visual.addEventListener('pointerenter', () => {
-        gsap.to(arrow, { x: 4, y: -4, duration: .3, ease: 'power2.out', overwrite: 'auto' });
-      });
-      visual.addEventListener('pointerleave', () => {
-        gsap.to(arrow, { x: 0, y: 0, duration: .4, ease: 'power2.out', overwrite: 'auto' });
-      });
-    });
+  const stage = $('.hero-stage');
+  const editor = $('.code-window');
+  const sweep = () => gsap.fromTo('.stroke-text', {backgroundPosition:'100% 50%'},
+    {backgroundPosition:'0% 50%', duration:1.25, ease:'power2.inOut',overwrite:true});
+  if (scrollY < 100 && !location.hash.startsWith('#case-')) {
+    gsap.from('#hero-heading',{y:13,duration:.6,ease:'power3.out'});
+    sweep();
   }
-
-  // Recalculate start positions after fonts load and device orientation changes.
-  if (document.fonts?.ready) document.fonts.ready.then(() => ScrollTrigger.refresh());
+  gsap.timeline({scrollTrigger:{trigger:stage,start:'top 95%',once:true},defaults:{ease:'power3.out'}})
+    .from(editor,{y:24,opacity:.6,duration:.75})
+    .from('.code-line',{x:14,opacity:.12,stagger:.055,duration:.42},.08)
+    .from('.float-card',{scale:.88,opacity:.4,stagger:.14,duration:.65,ease:'back.out(1.5)'},.47);
+  const float = gsap.timeline({repeat:-1,yoyo:true,paused:true,defaults:{duration:3.4,ease:'sine.inOut'}})
+    .to('.card-experience',{y:-9,x:3},0).to('.card-success',{y:7,x:-3},0);
+  ScrollTrigger.create({trigger:stage,start:'top bottom',end:'bottom top',
+    onToggle:self=>float.paused(!self.isActive),onRefresh:self=>float.paused(!self.isActive)});
+  for(const el of $$('.reveal')) {
+    const tl = gsap.timeline({scrollTrigger:{trigger:el,start:'top 96%',once:true}});
+    tl.from(el,{y:18,opacity:.75,duration:.58,ease:'power3.out',clearProps:'transform,opacity'});
+    const frame = $('.ui-frame',el);
+    if(frame) tl.from(frame,{xPercent:7,opacity:.4,duration:.7,ease:'power3.out',clearProps:'transform,opacity'},0);
+    const icon = $('.service-symbol',el);
+    if(icon) tl.from(icon,{rotation:-50,scale:.65,duration:.75,ease:'back.out(1.3)'},0);
+  }
+  const mm = gsap.matchMedia();
+  mm.add('(min-width:821px) and (hover:hover) and (pointer:fine)',()=>{
+    const x = gsap.quickTo(editor,'rotationY',{duration:.65,ease:'power3.out'});
+    const y = gsap.quickTo(editor,'rotationX',{duration:.65,ease:'power3.out'});
+    const baseX=gsap.getProperty(editor,'rotationY'), baseY=gsap.getProperty(editor,'rotationX');
+    function tilt(e) {
+      const r=stage.getBoundingClientRect();
+      x(baseX+((e.clientX-r.left)/r.width-.5)*13);
+      y(baseY-((e.clientY-r.top)/r.height-.5)*10);
+    }
+    function reset(){x(baseX);y(baseY);}
+    stage.addEventListener('pointermove',tilt);
+    stage.addEventListener('pointerleave',reset);
+    gsap.to('.stage-glow',{y:55,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:1}});
+    gsap.fromTo('.about-art-number',{y:30},{y:-18,ease:'none',scrollTrigger:{trigger:'.about-art',start:'top bottom',end:'bottom top',scrub:1}});
+    return ()=>{stage.removeEventListener('pointermove',tilt);stage.removeEventListener('pointerleave',reset);};
+  });
+  document.fonts?.ready.then(()=>{if(gsapReady) ScrollTrigger.refresh();});
+  return ()=>mm.revert();
 }
 
 // Functional project category filters.
@@ -265,10 +253,13 @@ dialog.addEventListener('close', () => { document.body.classList.remove('dialog-
   } });
 
 // Small flashlight-hover effect on the artwork (pointer devices only).
-if (!reducedMotion && window.matchMedia('(pointer:fine)').matches) {
+if (window.matchMedia('(pointer:fine)').matches) {
   $$('.project-visual').forEach(card => {
     card.addEventListener('pointermove', event => {
+      if (!gsapReady) return;
       const rect = card.getBoundingClientRect();
+      card.style.setProperty('--dx', ((event.clientX-rect.left)/rect.width-.5)*24+'px');
+      card.style.setProperty('--dy', ((event.clientY-rect.top)/rect.height-.5)*18+'px');
       card.style.setProperty('--mouse-x', `${((event.clientX - rect.left) / rect.width * 100).toFixed(1)}%`);
       card.style.setProperty('--mouse-y', `${((event.clientY - rect.top) / rect.height * 100).toFixed(1)}%`);
     }, { passive: true });
